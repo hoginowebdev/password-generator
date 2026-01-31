@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>強力なパスワード生成ツール</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #f3f4f6;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .result-area {
+            font-family: 'Courier New', Courier, monospace;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-3xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden">
+        <!-- Header -->
+        <div class="bg-indigo-600 p-6 text-white text-center">
+            <h1 class="text-2xl font-bold">パスワード生成ツール</h1>
+            <p class="text-indigo-100 mt-2">安全でランダムなパスワードを即座に作成します</p>
+        </div>
+
+        <div class="p-6 space-y-6">
+            <!-- Configuration Section -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Left Column: Options -->
+                <div class="space-y-4">
+                    <h2 class="text-lg font-semibold text-gray-700 border-b pb-2">設定項目</h2>
+                    
+                    <div class="flex items-center justify-between">
+                        <label class="text-gray-600">文字数 (4-100)</label>
+                        <input type="number" id="length" value="12" min="4" max="100" class="w-20 p-2 border rounded text-center focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+
+                    <div class="flex items-center justify-between">
+                        <label class="text-gray-600">生成個数 (1-50)</label>
+                        <input type="number" id="count" value="5" min="1" max="50" class="w-20 p-2 border rounded text-center focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+
+                    <div class="space-y-2 pt-2">
+                        <label class="flex items-center space-x-3 cursor-pointer">
+                            <input type="checkbox" id="useUpper" checked class="w-5 h-5 text-indigo-600 rounded">
+                            <span class="text-gray-700">英大文字 (A-Z)</span>
+                        </label>
+                        <label class="flex items-center space-x-3 cursor-pointer">
+                            <input type="checkbox" id="useLower" checked class="w-5 h-5 text-indigo-600 rounded">
+                            <span class="text-gray-700">英小文字 (a-z)</span>
+                        </label>
+                        <label class="flex items-center space-x-3 cursor-pointer">
+                            <input type="checkbox" id="useNumber" checked class="w-5 h-5 text-indigo-600 rounded">
+                            <span class="text-gray-700">数字 (0-9)</span>
+                        </label>
+                        <label class="flex items-center space-x-3 cursor-pointer">
+                            <input type="checkbox" id="useSymbol" class="w-5 h-5 text-indigo-600 rounded">
+                            <span class="text-gray-700">記号 (!#$...)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Right Column: Advanced Options -->
+                <div class="space-y-4">
+                    <h2 class="text-lg font-semibold text-gray-700 border-b pb-2">詳細オプション</h2>
+                    
+                    <div class="space-y-3">
+                        <label class="flex items-center space-x-3 cursor-pointer">
+                            <input type="checkbox" id="excludeSimilar" class="w-5 h-5 text-indigo-600 rounded">
+                            <span class="text-gray-700">紛らわしい文字を除外<br><small class="text-gray-500">(i, l, 1, o, 0, O など)</small></span>
+                        </label>
+
+                        <div class="pt-2">
+                            <label class="block text-sm text-gray-600 mb-1">追加で除外する文字:</label>
+                            <input type="text" id="customExclude" placeholder="例: abc" class="w-full p-2 border rounded focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+                    </div>
+
+                    <div class="bg-yellow-50 p-3 rounded-lg border border-yellow-200 text-sm text-yellow-800 mt-4">
+                        <p><strong>ヒント:</strong> 12文字以上の長さで、英数字を混ぜる設定が推奨されます。</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Button -->
+            <div class="pt-4 text-center">
+                <button id="generateBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-3 rounded-full font-bold text-lg transition shadow-md active:scale-95 w-full md:w-auto">
+                    パスワードを生成する
+                </button>
+            </div>
+
+            <!-- Results Section -->
+            <div id="resultContainer" class="hidden space-y-4">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-lg font-semibold text-gray-700">生成結果</h2>
+                    <button id="copyAllBtn" class="text-indigo-600 hover:text-indigo-800 text-sm font-medium">すべてコピー</button>
+                </div>
+                <div id="output" class="result-area bg-gray-50 p-4 rounded-lg border border-gray-200 min-h-[100px] whitespace-pre-wrap break-all text-lg leading-loose tracking-wider"></div>
+            </div>
+            
+            <div id="errorMessage" class="hidden text-red-600 bg-red-50 p-3 rounded border border-red-200 text-center"></div>
+        </div>
+        
+        <!-- Footer Info -->
+        <div class="bg-gray-50 p-4 text-center text-xs text-gray-400 border-t">
+            このツールはブラウザ上で動作し、生成されたパスワードがサーバーに送信されることはありません。
+        </div>
+    </div>
+
+    <script>
+        const CHAR_SETS = {
+            upper: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+            lower: "abcdefghijklmnopqrstuvwxyz",
+            number: "0123456789",
+            symbol: "!#$%&()*+,-./:;<=>?@[]^_`{|}~",
+            similar: "il1Lo0O"
+        };
+
+        const generateBtn = document.getElementById('generateBtn');
+        const output = document.getElementById('output');
+        const resultContainer = document.getElementById('resultContainer');
+        const errorMessage = document.getElementById('errorMessage');
+        const copyAllBtn = document.getElementById('copyAllBtn');
+
+        function generate() {
+            // Reset state
+            errorMessage.classList.add('hidden');
+            resultContainer.classList.add('hidden');
+            output.textContent = '';
+
+            // Get values
+            const length = parseInt(document.getElementById('length').value);
+            const count = parseInt(document.getElementById('count').value);
+            const useUpper = document.getElementById('useUpper').checked;
+            const useLower = document.getElementById('useLower').checked;
+            const useNumber = document.getElementById('useNumber').checked;
+            const useSymbol = document.getElementById('useSymbol').checked;
+            const excludeSimilar = document.getElementById('excludeSimilar').checked;
+            const customExclude = document.getElementById('customExclude').value;
+
+            // Build char pool
+            let charPool = "";
+            if (useUpper) charPool += CHAR_SETS.upper;
+            if (useLower) charPool += CHAR_SETS.lower;
+            if (useNumber) charPool += CHAR_SETS.number;
+            if (useSymbol) charPool += CHAR_SETS.symbol;
+
+            if (charPool === "") {
+                showError("少なくとも1つの文字種を選択してください。");
+                return;
+            }
+
+            // Exclude characters
+            if (excludeSimilar) {
+                const similarRegex = new RegExp(`[${CHAR_SETS.similar}]`, 'g');
+                charPool = charPool.replace(similarRegex, '');
+            }
+            if (customExclude) {
+                const escapedExclude = customExclude.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                const customRegex = new RegExp(`[${escapedExclude}]`, 'g');
+                charPool = charPool.replace(customRegex, '');
+            }
+
+            if (charPool === "") {
+                showError("除外設定により、使用可能な文字がなくなりました。");
+                return;
+            }
+
+            // Generation logic
+            const results = [];
+            for (let i = 0; i < count; i++) {
+                let password = "";
+                for (let j = 0; j < length; j++) {
+                    const randomIndex = Math.floor(Math.random() * charPool.length);
+                    password += charPool.charAt(randomIndex);
+                }
+                results.push(password);
+            }
+
+            // Display
+            output.textContent = results.join('\n');
+            resultContainer.classList.remove('hidden');
+        }
+
+        function showError(msg) {
+            errorMessage.textContent = msg;
+            errorMessage.classList.remove('hidden');
+        }
+
+        // Copy feature using modern method
+        copyAllBtn.addEventListener('click', () => {
+            const text = output.textContent;
+            const dummy = document.createElement("textarea");
+            document.body.appendChild(dummy);
+            dummy.value = text;
+            dummy.select();
+            document.execCommand("copy");
+            document.body.removeChild(dummy);
+            
+            const originalText = copyAllBtn.textContent;
+            copyAllBtn.textContent = "コピーしました！";
+            setTimeout(() => {
+                copyAllBtn.textContent = originalText;
+            }, 2000);
+        });
+
+        generateBtn.addEventListener('click', generate);
+
+        // Initial generation
+        window.onload = generate;
+    </script>
+</body>
+</html>
