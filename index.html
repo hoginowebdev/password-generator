@@ -3,108 +3,242 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>強力なパスワード生成ツール</title>
+    <!-- キャッシュ制御用メタタグ：開発・更新頻度が高い場合に有効 -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    
+    <title>Password Security Dashboard</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- キャッシュバスティング：バージョンパラメータを付与して強制的に最新を読み込ませる -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js?v=4.4.1"></script>
     <style>
-        body {
-            background-color: #f3f4f6;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap');
+
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #4338ca;
+            --secondary: #64748b;
+            --bg-base: #f8fafc;
+            --surface: #ffffff;
         }
-        .result-area {
-            font-family: 'Courier New', Courier, monospace;
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-base);
+            color: #1e293b;
+            line-height: 1.6;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+        }
+
+        .card {
+            background-color: var(--surface);
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            padding: 1.5rem;
+            border: 1px solid #e2e8f0;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+            font-weight: 600;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+
+        .toggle-checkbox {
+            appearance: none;
+            width: 1.25rem;
+            height: 1.25rem;
+            border: 2px solid #cbd5e1;
+            border-radius: 0.375rem;
+            background-color: white;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .toggle-checkbox:checked {
+            background-color: var(--primary);
+            border-color: var(--primary);
+            background-image: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='white' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M12.207 4.793a1 1 0 010 1.414l-5 5a1 1 0 01-1.414 0l-2-2a1 1 0 011.414-1.414L6.5 9.086l4.293-4.293a1 1 0 011.414 0z'/%3e%3c/svg%3e");
+        }
+
+        .mono-text {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
         }
     </style>
 </head>
 <body class="p-4 md:p-8">
-    <div class="max-w-3xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden">
-        <!-- Header -->
-        <div class="bg-indigo-600 p-6 text-white text-center">
-            <h1 class="text-2xl font-bold">パスワード生成ツール</h1>
-            <p class="text-indigo-100 mt-2">安全でランダムなパスワードを即座に作成します</p>
-        </div>
 
-        <div class="p-6 space-y-6">
-            <!-- Configuration Section -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <!-- Left Column: Options -->
-                <div class="space-y-4">
-                    <h2 class="text-lg font-semibold text-gray-700 border-b pb-2">設定項目</h2>
-                    
-                    <div class="flex items-center justify-between">
-                        <label class="text-gray-600">文字数 (4-100)</label>
-                        <input type="number" id="length" value="12" min="4" max="100" class="w-20 p-2 border rounded text-center focus:ring-2 focus:ring-indigo-500 outline-none">
-                    </div>
+    <div class="max-w-6xl mx-auto space-y-8">
+        
+        <header class="text-center space-y-4 py-6">
+            <h1 class="text-3xl md:text-4xl font-bold text-slate-800 tracking-tight">
+                <span class="text-indigo-600">Password</span> Security Dashboard
+            </h1>
+            <p class="text-slate-600 max-w-2xl mx-auto text-lg">
+                安全なパスワードを生成し、その強度を数理的に分析します。<br>
+                現代のセキュリティ基準に基づいたエントロピー評価とクラッキング耐性を可視化。
+            </p>
+        </header>
 
-                    <div class="flex items-center justify-between">
-                        <label class="text-gray-600">生成個数 (1-50)</label>
-                        <input type="number" id="count" value="5" min="1" max="50" class="w-20 p-2 border rounded text-center focus:ring-2 focus:ring-indigo-500 outline-none">
-                    </div>
+        <main class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            
+            <!-- Left Column: Generator Controls -->
+            <section class="lg:col-span-5 space-y-6">
+                <div class="card h-full flex flex-col justify-between">
+                    <div>
+                        <div class="border-b border-slate-100 pb-4 mb-6">
+                            <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                                <span>⚙️</span> 生成設定
+                            </h2>
+                        </div>
 
-                    <div class="space-y-2 pt-2">
-                        <label class="flex items-center space-x-3 cursor-pointer">
-                            <input type="checkbox" id="useUpper" checked class="w-5 h-5 text-indigo-600 rounded">
-                            <span class="text-gray-700">英大文字 (A-Z)</span>
-                        </label>
-                        <label class="flex items-center space-x-3 cursor-pointer">
-                            <input type="checkbox" id="useLower" checked class="w-5 h-5 text-indigo-600 rounded">
-                            <span class="text-gray-700">英小文字 (a-z)</span>
-                        </label>
-                        <label class="flex items-center space-x-3 cursor-pointer">
-                            <input type="checkbox" id="useNumber" checked class="w-5 h-5 text-indigo-600 rounded">
-                            <span class="text-gray-700">数字 (0-9)</span>
-                        </label>
-                        <label class="flex items-center space-x-3 cursor-pointer">
-                            <input type="checkbox" id="useSymbol" class="w-5 h-5 text-indigo-600 rounded">
-                            <span class="text-gray-700">記号 (!#$...)</span>
-                        </label>
-                    </div>
-                </div>
+                        <div class="input-group mb-6">
+                            <div class="flex justify-between items-center mb-2">
+                                <label class="font-semibold text-slate-700">パスワード長</label>
+                                <span class="mono-text bg-indigo-50 text-indigo-700 px-3 py-1 rounded-lg font-bold text-lg" id="length-display">16</span>
+                            </div>
+                            <input type="range" id="length-slider" min="6" max="64" value="16" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600">
+                        </div>
 
-                <!-- Right Column: Advanced Options -->
-                <div class="space-y-4">
-                    <h2 class="text-lg font-semibold text-gray-700 border-b pb-2">詳細オプション</h2>
-                    
-                    <div class="space-y-3">
-                        <label class="flex items-center space-x-3 cursor-pointer">
-                            <input type="checkbox" id="excludeSimilar" class="w-5 h-5 text-indigo-600 rounded">
-                            <span class="text-gray-700">紛らわしい文字を除外<br><small class="text-gray-500">(i, l, 1, o, 0, O など)</small></span>
-                        </label>
+                        <div class="space-y-3 mb-6">
+                            <label class="flex items-center p-3 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer border border-transparent hover:border-slate-200">
+                                <input type="checkbox" id="opt-upper" checked class="toggle-checkbox">
+                                <span class="ml-3 text-slate-700 font-medium">英大文字 (A-Z)</span>
+                            </label>
+                            <label class="flex items-center p-3 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer border border-transparent hover:border-slate-200">
+                                <input type="checkbox" id="opt-lower" checked class="toggle-checkbox">
+                                <span class="ml-3 text-slate-700 font-medium">英小文字 (a-z)</span>
+                            </label>
+                            <label class="flex items-center p-3 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer border border-transparent hover:border-slate-200">
+                                <input type="checkbox" id="opt-number" checked class="toggle-checkbox">
+                                <span class="ml-3 text-slate-700 font-medium">数字 (0-9)</span>
+                            </label>
+                            <label class="flex items-center p-3 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer border border-transparent hover:border-slate-200">
+                                <input type="checkbox" id="opt-symbol" class="toggle-checkbox">
+                                <span class="ml-3 text-slate-700 font-medium">記号 (!@#$...)</span>
+                            </label>
+                        </div>
 
-                        <div class="pt-2">
-                            <label class="block text-sm text-gray-600 mb-1">追加で除外する文字:</label>
-                            <input type="text" id="customExclude" placeholder="例: abc" class="w-full p-2 border rounded focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <div class="bg-amber-50 rounded-xl p-4 mb-6 border border-amber-100">
+                            <label class="flex items-start cursor-pointer">
+                                <input type="checkbox" id="opt-exclude" class="toggle-checkbox mt-1 border-amber-300">
+                                <div class="ml-3">
+                                    <span class="block text-amber-900 font-medium text-sm">紛らわしい文字を除外</span>
+                                    <p class="text-xs text-amber-700 mt-1 opacity-80">1, l, I, 0, O などの混同しやすい文字を排除します。</p>
+                                </div>
+                            </label>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="block text-sm font-semibold text-slate-700 mb-2">生成個数</label>
+                            <select id="opt-count" class="w-full p-2 bg-white border border-slate-300 rounded-lg text-slate-700 focus:ring-2 focus:ring-indigo-500 outline-none">
+                                <option value="1">1個</option>
+                                <option value="5" selected>5個</option>
+                                <option value="10">10個</option>
+                            </select>
                         </div>
                     </div>
 
-                    <div class="bg-yellow-50 p-3 rounded-lg border border-yellow-200 text-sm text-yellow-800 mt-4">
-                        <p><strong>ヒント:</strong> 12文字以上の長さで、英数字を混ぜる設定が推奨されます。</p>
+                    <button id="generate-btn" class="btn-primary shadow-lg shadow-indigo-200 text-lg py-4">
+                        パスワードを生成して分析
+                    </button>
+                </div>
+            </section>
+
+            <!-- Right Column: Visualization & Analysis -->
+            <section class="lg:col-span-7 space-y-6">
+                
+                <div class="card bg-white">
+                    <div class="border-b border-slate-100 pb-4 mb-4 flex justify-between items-center">
+                        <div>
+                            <h2 class="text-xl font-bold text-slate-800">📊 強度分析 (エントロピー)</h2>
+                        </div>
+                        <div id="strength-badge" class="px-4 py-1 rounded-full text-sm font-bold bg-gray-100 text-gray-500">
+                            未計算
+                        </div>
+                    </div>
+                    
+                    <div class="chart-container mb-6">
+                        <canvas id="entropyChart"></canvas>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 text-center">
+                        <div class="p-3 bg-slate-50 rounded-lg">
+                            <div class="text-xs text-slate-500 uppercase font-bold tracking-wider">推定エントロピー</div>
+                            <div class="text-2xl font-bold text-slate-800 mono-text"><span id="entropy-value">0</span> <span class="text-sm text-slate-400 font-normal">bits</span></div>
+                        </div>
+                        <div class="p-3 bg-slate-50 rounded-lg">
+                            <div class="text-xs text-slate-500 uppercase font-bold tracking-wider">文字パターンの種類</div>
+                            <div class="text-2xl font-bold text-slate-800 mono-text"><span id="pool-size">0</span> <span class="text-sm text-slate-400 font-normal">chars</span></div>
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- Action Button -->
-            <div class="pt-4 text-center">
-                <button id="generateBtn" class="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-3 rounded-full font-bold text-lg transition shadow-md active:scale-95 w-full md:w-auto">
-                    パスワードを生成する
-                </button>
-            </div>
-
-            <!-- Results Section -->
-            <div id="resultContainer" class="hidden space-y-4">
-                <div class="flex justify-between items-center">
-                    <h2 class="text-lg font-semibold text-gray-700">生成結果</h2>
-                    <button id="copyAllBtn" class="text-indigo-600 hover:text-indigo-800 text-sm font-medium">すべてコピー</button>
+                <div id="results-area" class="card hidden fade-in">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold text-slate-700">生成結果</h3>
+                        <button id="copy-btn" class="text-sm text-indigo-600 font-bold hover:underline flex items-center gap-1">
+                            <span>📋</span> すべてコピー
+                        </button>
+                    </div>
+                    <div id="password-list" class="bg-slate-900 rounded-xl p-6 text-emerald-400 mono-text text-lg overflow-x-auto border border-slate-800 shadow-inner"></div>
                 </div>
-                <div id="output" class="result-area bg-gray-50 p-4 rounded-lg border border-gray-200 min-h-[100px] whitespace-pre-wrap break-all text-lg leading-loose tracking-wider"></div>
+
+            </section>
+        </main>
+
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-8 border-t border-slate-200">
+            <div class="bg-white p-6 rounded-xl border border-slate-100 shadow-sm">
+                <div class="text-indigo-500 text-2xl mb-3">🛡️</div>
+                <h3 class="font-bold text-slate-800 mb-2">エントロピーとは？</h3>
+                <p class="text-sm text-slate-600">パスワードの乱雑さを表す指標。80ビット以上で強力とされます。</p>
             </div>
-            
-            <div id="errorMessage" class="hidden text-red-600 bg-red-50 p-3 rounded border border-red-200 text-center"></div>
-        </div>
-        
-        <!-- Footer Info -->
-        <div class="bg-gray-50 p-4 text-center text-xs text-gray-400 border-t">
-            このツールはブラウザ上で動作し、生成されたパスワードがサーバーに送信されることはありません。
-        </div>
+            <div class="bg-white p-6 rounded-xl border border-slate-100 shadow-sm">
+                <div class="text-indigo-500 text-2xl mb-3">📏</div>
+                <h3 class="font-bold text-slate-800 mb-2">長さの重要性</h3>
+                <p class="text-sm text-slate-600">長さを増やすことは、複雑さを増やすよりも効果的に強度を上げます。</p>
+            </div>
+            <div class="bg-white p-6 rounded-xl border border-slate-100 shadow-sm">
+                <div class="text-indigo-500 text-2xl mb-3">🚫</div>
+                <h3 class="font-bold text-slate-800 mb-2">避けるべきこと</h3>
+                <p class="text-sm text-slate-600">辞書にある単語や個人情報、単純な数字の並びは危険です。</p>
+            </div>
+        </section>
+
+        <footer class="text-center text-slate-400 text-sm py-8">
+            <p>&copy; 2026 Password Security Dashboard. Secure & Local.</p>
+        </footer>
+
     </div>
 
     <script>
@@ -116,98 +250,104 @@
             similar: "il1Lo0O"
         };
 
-        const generateBtn = document.getElementById('generateBtn');
-        const output = document.getElementById('output');
-        const resultContainer = document.getElementById('resultContainer');
-        const errorMessage = document.getElementById('errorMessage');
-        const copyAllBtn = document.getElementById('copyAllBtn');
+        let entropyChart = null;
+
+        function initChart() {
+            const ctx = document.getElementById('entropyChart').getContext('2d');
+            entropyChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['現在の設定', '最低限 (50)', '推奨 (80)', '最強 (128)'],
+                    datasets: [{
+                        label: 'Entropy (bits)',
+                        data: [0, 50, 80, 128],
+                        backgroundColor: ['#4f46e5', '#cbd5e1', '#94a3b8', '#64748b'],
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { x: { beginAtZero: true, max: 150 } }
+                }
+            });
+        }
 
         function generate() {
-            // Reset state
-            errorMessage.classList.add('hidden');
-            resultContainer.classList.add('hidden');
-            output.textContent = '';
+            const len = parseInt(document.getElementById('length-slider').value);
+            const count = parseInt(document.getElementById('opt-count').value);
+            let pool = "";
+            if (document.getElementById('opt-upper').checked) pool += CHAR_SETS.upper;
+            if (document.getElementById('opt-lower').checked) pool += CHAR_SETS.lower;
+            if (document.getElementById('opt-number').checked) pool += CHAR_SETS.number;
+            if (document.getElementById('opt-symbol').checked) pool += CHAR_SETS.symbol;
 
-            // Get values
-            const length = parseInt(document.getElementById('length').value);
-            const count = parseInt(document.getElementById('count').value);
-            const useUpper = document.getElementById('useUpper').checked;
-            const useLower = document.getElementById('useLower').checked;
-            const useNumber = document.getElementById('useNumber').checked;
-            const useSymbol = document.getElementById('useSymbol').checked;
-            const excludeSimilar = document.getElementById('excludeSimilar').checked;
-            const customExclude = document.getElementById('customExclude').value;
-
-            // Build char pool
-            let charPool = "";
-            if (useUpper) charPool += CHAR_SETS.upper;
-            if (useLower) charPool += CHAR_SETS.lower;
-            if (useNumber) charPool += CHAR_SETS.number;
-            if (useSymbol) charPool += CHAR_SETS.symbol;
-
-            if (charPool === "") {
-                showError("少なくとも1つの文字種を選択してください。");
-                return;
+            if (document.getElementById('opt-exclude').checked) {
+                const regex = new RegExp(`[${CHAR_SETS.similar}]`, 'g');
+                pool = pool.replace(regex, '');
             }
 
-            // Exclude characters
-            if (excludeSimilar) {
-                const similarRegex = new RegExp(`[${CHAR_SETS.similar}]`, 'g');
-                charPool = charPool.replace(similarRegex, '');
-            }
-            if (customExclude) {
-                const escapedExclude = customExclude.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-                const customRegex = new RegExp(`[${escapedExclude}]`, 'g');
-                charPool = charPool.replace(customRegex, '');
-            }
+            if (!pool) return;
 
-            if (charPool === "") {
-                showError("除外設定により、使用可能な文字がなくなりました。");
-                return;
-            }
+            const entropy = Math.floor(Math.log2(Math.pow(pool.length, len)));
+            document.getElementById('entropy-value').textContent = entropy;
+            document.getElementById('pool-size').textContent = pool.length;
 
-            // Generation logic
-            const results = [];
+            let pwds = [];
+            const random = new Uint32Array(len);
             for (let i = 0; i < count; i++) {
-                let password = "";
-                for (let j = 0; j < length; j++) {
-                    const randomIndex = Math.floor(Math.random() * charPool.length);
-                    password += charPool.charAt(randomIndex);
-                }
-                results.push(password);
+                let p = "";
+                window.crypto.getRandomValues(random);
+                for (let j = 0; j < len; j++) p += pool.charAt(random[j] % pool.length);
+                pwds.push(p);
             }
 
-            // Display
-            output.textContent = results.join('\n');
-            resultContainer.classList.remove('hidden');
-        }
-
-        function showError(msg) {
-            errorMessage.textContent = msg;
-            errorMessage.classList.remove('hidden');
-        }
-
-        // Copy feature using modern method
-        copyAllBtn.addEventListener('click', () => {
-            const text = output.textContent;
-            const dummy = document.createElement("textarea");
-            document.body.appendChild(dummy);
-            dummy.value = text;
-            dummy.select();
-            document.execCommand("copy");
-            document.body.removeChild(dummy);
+            document.getElementById('password-list').innerText = pwds.join('\n');
+            document.getElementById('results-area').classList.remove('hidden');
             
-            const originalText = copyAllBtn.textContent;
-            copyAllBtn.textContent = "コピーしました！";
-            setTimeout(() => {
-                copyAllBtn.textContent = originalText;
-            }, 2000);
-        });
+            updateUI(entropy);
+        }
 
-        generateBtn.addEventListener('click', generate);
+        function updateUI(entropy) {
+            let text = "弱い";
+            let color = "#ef4444";
+            if (entropy > 100) { text = "極めて強力"; color = "#059669"; }
+            else if (entropy > 80) { text = "強力"; color = "#0d9488"; }
+            else if (entropy > 50) { text = "普通"; color = "#eab308"; }
 
-        // Initial generation
-        window.onload = generate;
+            const badge = document.getElementById('strength-badge');
+            badge.textContent = text;
+            badge.style.backgroundColor = color + "20";
+            badge.style.color = color;
+
+            entropyChart.data.datasets[0].data[0] = entropy;
+            entropyChart.data.datasets[0].backgroundColor[0] = color;
+            entropyChart.update();
+        }
+
+        document.getElementById('generate-btn').onclick = generate;
+        document.getElementById('length-slider').oninput = (e) => {
+            document.getElementById('length-display').textContent = e.target.value;
+        };
+
+        document.getElementById('copy-btn').onclick = () => {
+            const text = document.getElementById('password-list').innerText;
+            const el = document.createElement('textarea');
+            el.value = text;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+            document.getElementById('copy-btn').textContent = "✅ コピー完了";
+            setTimeout(() => document.getElementById('copy-btn').textContent = "📋 すべてコピー", 2000);
+        };
+
+        window.onload = () => {
+            initChart();
+            generate();
+        };
     </script>
 </body>
 </html>
